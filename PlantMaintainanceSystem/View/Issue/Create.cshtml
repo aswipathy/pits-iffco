@@ -1,0 +1,72 @@
+@model IssueCreateViewModel
+@{
+    ViewData["Title"] = "Log Issue";
+}
+
+<section class="page-header">
+    <div>
+        <span class="panel-kicker">New Report</span>
+        <h1>Log Plant Issue</h1>
+    </div>
+    <a class="button-light" asp-controller="Issue" asp-action="Index">Back to Issues</a>
+</section>
+
+<form asp-controller="Issue" asp-action="Create" method="post" enctype="multipart/form-data" class="form-panel">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <div class="form-grid">
+        <div class="form-field wide">
+            <label asp-for="Title"></label>
+            <input asp-for="Title" maxlength="200" />
+            <span asp-validation-for="Title" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="SectionID">Plant Section</label>
+            <select asp-for="SectionID" asp-items="Model.PlantSections"></select>
+            <span asp-validation-for="SectionID" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="EquipmentID">Equipment ID</label>
+            <input asp-for="EquipmentID" maxlength="100" />
+            <span asp-validation-for="EquipmentID" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="IssueType">Issue Type</label>
+            <select asp-for="IssueType" asp-items="Model.IssueTypes"></select>
+            <span asp-validation-for="IssueType" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="Severity"></label>
+            <select asp-for="Severity" asp-items="Model.SeverityLevels"></select>
+            <span asp-validation-for="Severity" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="LocationTag">Location / Tag</label>
+            <input asp-for="LocationTag" maxlength="150" />
+            <span asp-validation-for="LocationTag" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="Attachment">Attachment</label>
+            <input asp-for="Attachment" type="file" accept=".jpg,.jpeg,.png,.pdf" />
+            <span asp-validation-for="Attachment" class="field-error"></span>
+        </div>
+
+        <div class="form-field wide">
+            <label asp-for="Description"></label>
+            <textarea asp-for="Description" rows="8"></textarea>
+            <span asp-validation-for="Description" class="field-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="button-primary">Submit Issue</button>
+        <a class="button-light" asp-controller="Issue" asp-action="Index">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,68 @@
+@model IssueEditViewModel
+@{
+    ViewData["Title"] = "Update Issue";
+}
+
+<section class="page-header">
+    <div>
+        <span class="panel-kicker">Execution Update</span>
+        <h1>@Model.Title</h1>
+    </div>
+    <a class="button-light" asp-controller="Issue" asp-action="Details" asp-route-id="@Model.IssueID">Back to Details</a>
+</section>
+
+<form asp-controller="Issue" asp-action="Edit" method="post" class="form-panel">
+    @Html.AntiForgeryToken()
+    <input asp-for="IssueID" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <div class="summary-strip">
+        <div>
+            <span>Current Status</span>
+            <strong>@Model.CurrentStatus</strong>
+        </div>
+        <div>
+            <span>Current Severity</span>
+            <strong>@Model.CurrentSeverity</strong>
+        </div>
+    </div>
+
+    <div class="form-grid">
+        <div class="form-field">
+            <label asp-for="Status"></label>
+            <select asp-for="Status" asp-items="Model.Statuses"></select>
+            <span asp-validation-for="Status" class="field-error"></span>
+        </div>
+
+        @if (User.IsInRole(RoleNames.Admin))
+        {
+            <div class="form-field">
+                <label asp-for="Severity"></label>
+                <select asp-for="Severity" asp-items="Model.Severities"></select>
+                <span asp-validation-for="Severity" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="AssignedTo">Assigned Engineer</label>
+                <select asp-for="AssignedTo" asp-items="Model.Assignees"></select>
+                <span asp-validation-for="AssignedTo" class="field-error"></span>
+            </div>
+        }
+
+        <div class="form-field wide">
+            <label asp-for="ResolutionNotes">Execution / Resolution Notes</label>
+            <textarea asp-for="ResolutionNotes" rows="6"></textarea>
+            <span asp-validation-for="ResolutionNotes" class="field-error"></span>
+        </div>
+
+        <div class="form-field wide">
+            <label asp-for="ChangeDescription">Audit Change Note</label>
+            <textarea asp-for="ChangeDescription" rows="4"></textarea>
+            <span asp-validation-for="ChangeDescription" class="field-error"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="button-primary">Save Update</button>
+        <a class="button-light" asp-controller="Issue" asp-action="Details" asp-route-id="@Model.IssueID">Cancel</a>
+    </div>
+</form>

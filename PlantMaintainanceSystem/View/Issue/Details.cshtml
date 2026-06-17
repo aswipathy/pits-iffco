@@ -1,0 +1,120 @@
+@model IssueDetailsViewModel
+@{
+    ViewData["Title"] = "Issue Details";
+    Issue issue = Model.Issue;
+}
+
+<section class="page-header">
+    <div>
+        <span class="panel-kicker">Issue #@issue.IssueID</span>
+        <h1>@issue.Title</h1>
+    </div>
+    <div class="header-actions">
+        <a class="button-light" asp-controller="Issue" asp-action="Index">Back to Issues</a>
+        @if (User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Assignee) || User.IsInRole(RoleNames.Engineer))
+        {
+            <a class="button-secondary" asp-controller="Issue" asp-action="Edit" asp-route-id="@issue.IssueID">Update</a>
+        }
+    </div>
+</section>
+
+<section class="details-grid">
+    <article class="detail-panel">
+        <h2>Issue Information</h2>
+        <dl>
+            <dt>Status</dt>
+            <dd><span class="badge status-@issue.Status.Replace(" ", "-").ToLowerInvariant()">@issue.Status</span></dd>
+            <dt>Severity</dt>
+            <dd><span class="badge severity-@issue.Severity.ToLowerInvariant()">@issue.Severity</span></dd>
+            <dt>Issue Type</dt>
+            <dd>@issue.IssueType</dd>
+            <dt>Description</dt>
+            <dd>@issue.Description</dd>
+        </dl>
+    </article>
+
+    <article class="detail-panel">
+        <h2>Plant Metadata</h2>
+        <dl>
+            <dt>Plant Section</dt>
+            <dd>@issue.PlantSection.SectionName</dd>
+            <dt>Equipment ID</dt>
+            <dd>@issue.EquipmentID</dd>
+            <dt>Location / Tag</dt>
+            <dd>@(string.IsNullOrEmpty(issue.LocationTag) ? "Not specified" : issue.LocationTag)</dd>
+            <dt>Attachment</dt>
+            <dd>
+                @if (string.IsNullOrEmpty(issue.AttachmentPath))
+                {
+                    <span>None</span>
+                }
+                else
+                {
+                    <a href="@issue.AttachmentPath" target="_blank" rel="noopener">Open attachment</a>
+                }
+            </dd>
+        </dl>
+    </article>
+
+    <article class="detail-panel">
+        <h2>Ownership</h2>
+        <dl>
+            <dt>Reported By</dt>
+            <dd>@issue.Reporter.FullName</dd>
+            <dt>Assigned To</dt>
+            <dd>@(issue.Assignee == null ? "Unassigned" : issue.Assignee.FullName)</dd>
+            <dt>Reported At</dt>
+            <dd>@issue.ReportedAt.ToString("dd-MMM-yyyy HH:mm")</dd>
+            <dt>Assigned At</dt>
+            <dd>@(issue.AssignedAt.HasValue ? issue.AssignedAt.Value.ToString("dd-MMM-yyyy HH:mm") : "Not assigned")</dd>
+            <dt>Resolved At</dt>
+            <dd>@(issue.ResolvedAt.HasValue ? issue.ResolvedAt.Value.ToString("dd-MMM-yyyy HH:mm") : "Not resolved")</dd>
+        </dl>
+    </article>
+
+    <article class="detail-panel">
+        <h2>Resolution Notes</h2>
+        <p class="long-text">@(string.IsNullOrEmpty(issue.ResolutionNotes) ? "No execution or resolution notes have been submitted yet." : issue.ResolutionNotes)</p>
+    </article>
+</section>
+
+@if (User.IsInRole(RoleNames.Admin) && !issue.IsArchived)
+{
+    <form asp-controller="Issue" asp-action="Archive" asp-route-id="@issue.IssueID" method="post" class="archive-panel" data-confirm="Archive this issue? This keeps the audit trail and removes it from active lists.">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="button-danger">Archive Issue</button>
+    </form>
+}
+
+<section class="audit-panel">
+    <div class="panel-title-row">
+        <h2>Audit Trail</h2>
+        <span>@Model.Histories.Count() entries</span>
+    </div>
+    @if (!Model.Histories.Any())
+    {
+        <div class="empty-row">No audit entries have been recorded.</div>
+    }
+    else
+    {
+        <ol class="timeline">
+            @foreach (IssueHistory history in Model.Histories)
+            {
+                <li>
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-card">
+                        <div class="timeline-meta">
+                            <strong>@history.Status</strong>
+                            <span>@history.Timestamp.ToString("dd-MMM-yyyy HH:mm")</span>
+                        </div>
+                        <p>@history.ChangeDescription</p>
+                        <small>
+                            @(string.IsNullOrEmpty(history.OldStatus) ? "Initial status" : "From " + history.OldStatus)
+                            by @(history.ModifiedByUser == null ? "System" : history.ModifiedByUser.FullName)
+                        </small>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>

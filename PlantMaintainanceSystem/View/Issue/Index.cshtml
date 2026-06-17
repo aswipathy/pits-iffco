@@ -1,0 +1,79 @@
+@model IssueListViewModel
+@{
+    ViewData["Title"] = "Issues";
+}
+
+<section class="page-header">
+    <div>
+        <span class="panel-kicker">Lifecycle Monitor</span>
+        <h1>Plant Issues</h1>
+    </div>
+    @if (User.IsInRole(RoleNames.Reporter) || User.IsInRole(RoleNames.Admin))
+    {
+        <a class="button-primary" asp-controller="Issue" asp-action="Create">Log New Issue</a>
+    }
+</section>
+
+<form asp-controller="Issue" asp-action="Index" method="get" class="filter-bar">
+    <select asp-for="SectionID" asp-items="Model.PlantSections"></select>
+    <select asp-for="Severity" asp-items="Model.SeverityLevels"></select>
+    <select asp-for="Status" asp-items="Model.Statuses"></select>
+    <select asp-for="SortBy">
+        <option value="">Newest first</option>
+        <option value="section">Plant section</option>
+        <option value="severity">Severity</option>
+        <option value="status">Status</option>
+    </select>
+    <button type="submit" class="button-secondary">Apply Filters</button>
+    <a class="button-light" asp-controller="Issue" asp-action="Index">Reset</a>
+</form>
+
+<section class="table-panel">
+    @if (!Model.Issues.Any())
+    {
+        <div class="empty-row">No active issues match the selected criteria.</div>
+    }
+    else
+    {
+        <table class="issue-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Section</th>
+                    <th>Equipment</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Reported</th>
+                    <th>Assignee</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (Issue issue in Model.Issues)
+                {
+                    <tr>
+                        <td data-label="ID">#@issue.IssueID</td>
+                        <td data-label="Title">
+                            <strong>@issue.Title</strong>
+                            <span>@issue.IssueType</span>
+                        </td>
+                        <td data-label="Section">@issue.PlantSection.SectionName</td>
+                        <td data-label="Equipment">@issue.EquipmentID</td>
+                        <td data-label="Severity"><span class="badge severity-@issue.Severity.ToLowerInvariant()">@issue.Severity</span></td>
+                        <td data-label="Status"><span class="badge status-@issue.Status.Replace(" ", "-").ToLowerInvariant()">@issue.Status</span></td>
+                        <td data-label="Reported">@issue.ReportedAt.ToString("dd-MMM-yyyy HH:mm")</td>
+                        <td data-label="Assignee">@(issue.Assignee == null ? "Unassigned" : issue.Assignee.FullName)</td>
+                        <td class="actions-cell">
+                            <a asp-controller="Issue" asp-action="Details" asp-route-id="@issue.IssueID">Details</a>
+                            @if (User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.Assignee) || User.IsInRole(RoleNames.Engineer))
+                            {
+                                <a asp-controller="Issue" asp-action="Edit" asp-route-id="@issue.IssueID">Update</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

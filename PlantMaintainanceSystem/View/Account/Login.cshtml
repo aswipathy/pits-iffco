@@ -1,0 +1,25 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+}
+
+<section class="login-page">
+    <form asp-controller="Account" asp-action="Login" method="post" class="login-card">
+        @Html.AntiForgeryToken()
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div class="login-heading">
+            <span class="panel-kicker">IFFCO Paradeep</span>
+            <h1>Plant Issue Tracking System</h1>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <label asp-for="Username"></label>
+        <input asp-for="Username" autocomplete="username" />
+        <span asp-validation-for="Username" class="field-error"></span>
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="field-error"></span>
+
+        <button type="submit" class="button-primary full-width">Login</button>
+    </form>
+</section>

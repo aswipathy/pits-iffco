@@ -1,0 +1,473 @@
+@model TestApplication.Model.EngineerDashboardViewModel
+@using TestApplication.Model
+
+@{
+    ViewData["Title"] = "My Dashboard";
+    bool isEngineer = User.IsInRole(RoleNames.Engineer) || User.IsInRole(RoleNames.Assignee);
+}
+
+@* ── C# 7.3 helper functions ─────────────────────────── *@
+@functions {
+    string StatusBadgeClass(string status)
+    {
+        if (status == null) return "badge";
+        return "badge status-" + status.Replace(" ", "-").ToLowerInvariant();
+    }
+
+    string SeverityBadgeClass(string severity)
+    {
+        if (severity == null) return "badge";
+        return "badge severity-" + severity.ToLowerInvariant();
+    }
+}
+
+@* ════════════════════════════════════════════════════════════════════════════
+   SCOPED STYLES (Clean, consistent light mode matching the site design)
+   ════════════════════════════════════════════════════════════════════════════ *@
+<style>
+    /* Metric Card Grid */
+    .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .metric-card {
+        background: #ffffff;
+        border: 1px solid #dde5e3;
+        border-radius: 6px;
+        box-shadow: 0 4px 12px rgba(28, 46, 53, .03);
+        padding: 18px 16px;
+        position: relative;
+        overflow: hidden;
+        transition: transform .2s, box-shadow .2s;
+    }
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(28, 46, 53, .08);
+    }
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: #0f6b5f;
+    }
+    .metric-card.accent::before { background: #0f6b5f; }
+    .metric-card.success::before { background: #2e8b57; }
+    .metric-card.warn::before { background: #d28c00; }
+    .metric-card.danger::before { background: #a23b3b; }
+    .metric-card.info::before { background: #2f6877; }
+    .metric-card.purple::before { background: #5a3ba2; }
+    .metric-card.orange::before { background: #b85c00; }
+
+    .metric-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #607076;
+        margin-bottom: 8px;
+        letter-spacing: .5px;
+    }
+    .metric-value {
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #17212b;
+    }
+    .metric-sub {
+        margin-top: 6px;
+        font-size: 12px;
+        color: #607076;
+    }
+    .metric-icon {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 20px;
+        opacity: .4;
+    }
+    .dept-badge {
+        display: inline-block;
+        background: #e5f4ec;
+        border: 1px solid #2e8b57;
+        color: #2e8b57;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    
+    .section-title-container {
+        margin: 24px 0 14px;
+        border-bottom: 1px solid #dde5e3;
+        padding-bottom: 8px;
+    }
+    .section-title-container h2 {
+        margin: 0;
+        font-size: 18px;
+        color: #17212b;
+    }
+
+    .overdue-flag {
+        color: #a23b3b;
+        font-size: 11px;
+        font-weight: 700;
+        margin-top: 4px;
+    }
+
+    /* Modal Styling */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, .4);
+        backdrop-filter: blur(2px);
+        z-index: 999;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.open {
+        display: flex;
+    }
+    .modal-box {
+        background: #ffffff;
+        border: 1px solid #dde5e3;
+        border-radius: 6px;
+        padding: 24px;
+        width: 100%;
+        max-width: 480px;
+        box-shadow: 0 10px 30px rgba(28, 46, 53, .15);
+        animation: slideUp .2s ease;
+    }
+    @@keyframes slideUp {
+        from { transform: translateY(12px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0 0 6px;
+        color: #17212b;
+    }
+    .modal-sub {
+        font-size: 13px;
+        color: #607076;
+        margin-bottom: 20px;
+    }
+    .modal-field {
+        margin-bottom: 16px;
+    }
+    .modal-field label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #17212b;
+        display: block;
+        margin-bottom: 6px;
+    }
+    .modal-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        margin-top: 20px;
+    }
+
+    @@media (max-width: 768px) {
+        .metric-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+
+@* ════════════════════════════════════════════════════════════════════════════
+   PAGE BODY
+   ════════════════════════════════════════════════════════════════════════════ *@
+<section class="page-header">
+    <div>
+        <span class="panel-kicker">Personal Workload</span>
+        <h1>My Dashboard</h1>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.Department))
+    {
+        <span class="dept-badge">@Model.Department</span>
+    }
+</section>
+
+@* ── Metric Cards ── *@
+<div class="metric-grid" role="region" aria-label="Workload metrics">
+    <div class="metric-card accent">
+        <div class="metric-icon">📋</div>
+        <div class="metric-label">Total Assigned</div>
+        <div class="metric-value" id="metric-total">@Model.TotalAssigned</div>
+        <div class="metric-sub">Active work items</div>
+    </div>
+    <div class="metric-card warn">
+        <div class="metric-icon">🔧</div>
+        <div class="metric-label">In Progress</div>
+        <div class="metric-value" id="metric-inprogress">@Model.InProgressCount</div>
+        <div class="metric-sub">Currently being worked</div>
+    </div>
+    <div class="metric-card info">
+        <div class="metric-icon">⏳</div>
+        <div class="metric-label">Pending</div>
+        <div class="metric-value" id="metric-pending">@Model.PendingCount</div>
+        <div class="metric-sub">Awaiting your action</div>
+    </div>
+    <div class="metric-card success">
+        <div class="metric-icon">✅</div>
+        <div class="metric-label">Resolved</div>
+        <div class="metric-value" id="metric-resolved">@Model.ResolvedCount</div>
+        <div class="metric-sub">Completed</div>
+    </div>
+    <div class="metric-card danger">
+        <div class="metric-icon">🚨</div>
+        <div class="metric-label">Overdue</div>
+        <div class="metric-value" id="metric-overdue">@Model.OverdueCount</div>
+        <div class="metric-sub">&gt; @Model.OverdueDays days unresolved</div>
+    </div>
+    <div class="metric-card purple">
+        <div class="metric-icon">🔴</div>
+        <div class="metric-label">Critical</div>
+        <div class="metric-value" id="metric-critical">@Model.CriticalCount</div>
+        <div class="metric-sub">Needs immediate attention</div>
+    </div>
+    <div class="metric-card orange">
+        <div class="metric-icon">🟠</div>
+        <div class="metric-label">High</div>
+        <div class="metric-value" id="metric-high">@Model.HighCount</div>
+        <div class="metric-sub">High priority items</div>
+    </div>
+</div>
+
+<div class="section-title-container">
+    <h2>Assigned Issues</h2>
+</div>
+
+@* ── Filter Bar ── *@
+<form method="get" class="filter-bar" id="filter-form" role="search" aria-label="Issue filters">
+    <div>
+        <label for="filter-status">Status</label>
+        <select name="filterStatus" id="filter-status">
+            <option value="">All statuses</option>
+            <option value="Assigned"    @(Model.FilterStatus == "Assigned"    ? "selected" : "")>Assigned</option>
+            <option value="In Progress" @(Model.FilterStatus == "In Progress" ? "selected" : "")>In Progress</option>
+            <option value="Resolved"    @(Model.FilterStatus == "Resolved"    ? "selected" : "")>Resolved</option>
+        </select>
+    </div>
+    <div>
+        <label for="filter-sev">Severity</label>
+        <select name="filterSeverity" id="filter-sev">
+            <option value="">All severities</option>
+            <option value="Low"      @(Model.FilterSeverity == "Low"      ? "selected" : "")>Low</option>
+            <option value="Medium"   @(Model.FilterSeverity == "Medium"   ? "selected" : "")>Medium</option>
+            <option value="High"     @(Model.FilterSeverity == "High"     ? "selected" : "")>High</option>
+            <option value="Critical" @(Model.FilterSeverity == "Critical" ? "selected" : "")>Critical</option>
+        </select>
+    </div>
+    <div>
+        <label for="sort-by">Sort by</label>
+        <select name="sortBy" id="sort-by">
+            <option value=""         @(string.IsNullOrEmpty(Model.SortBy) ? "selected" : "")>Newest first</option>
+            <option value="severity" @(Model.SortBy == "severity" ? "selected" : "")>Severity</option>
+            <option value="status"   @(Model.SortBy == "status"   ? "selected" : "")>Status</option>
+            <option value="section"  @(Model.SortBy == "section"  ? "selected" : "")>Section</option>
+        </select>
+    </div>
+    <div style="display: flex; align-items: flex-end;">
+        <button type="submit" class="button-secondary" id="btn-apply-filter" style="width: 100%; min-height: 40px;">Apply Filters</button>
+    </div>
+    <div style="display: flex; align-items: flex-end;">
+        <a href="@Url.Action("Index", "Dashboard")" class="button-light" id="btn-reset-filter" style="width: 100%; min-height: 40px; text-decoration: none; line-height: 22px; text-align: center;">Reset</a>
+    </div>
+</form>
+
+@* ── Issue Table ── *@
+<section class="table-panel">
+    @if (!Model.AssignedIssues.Any())
+    {
+        <div class="empty-row">No assigned issues match the selected criteria.</div>
+    }
+    else
+    {
+        <table class="issue-table" aria-label="My assigned issues">
+            <thead>
+                <tr>
+                    <th><a href="@Url.Action("Index", "Dashboard", new { filterStatus = Model.FilterStatus, filterSeverity = Model.FilterSeverity, sortBy = "" })">Issue</a></th>
+                    <th>Section</th>
+                    <th><a href="@Url.Action("Index", "Dashboard", new { filterStatus = Model.FilterStatus, filterSeverity = Model.FilterSeverity, sortBy = "severity" })">Severity</a></th>
+                    <th><a href="@Url.Action("Index", "Dashboard", new { filterStatus = Model.FilterStatus, filterSeverity = Model.FilterSeverity, sortBy = "status" })">Status</a></th>
+                    <th>Reported</th>
+                    <th>SLA Remaining</th>
+                    @if (isEngineer)
+                    {
+                        <th></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    DateTime now         = DateTime.Now;
+                    int      overdueDays = Model.OverdueDays;
+                }
+                @foreach (var issue in Model.AssignedIssues)
+                {
+                    bool isOverdue = issue.AssignedAt.HasValue
+                        && issue.Status != IssueStatuses.Resolved
+                        && issue.Status != IssueStatuses.Closed
+                        && (now - issue.AssignedAt.Value).TotalDays > overdueDays;
+
+                    bool canUpdate = isEngineer
+                        && issue.Status != IssueStatuses.Resolved
+                        && issue.Status != IssueStatuses.Closed;
+
+                    string statusCss = StatusBadgeClass(issue.Status);
+                    string sevCss    = SeverityBadgeClass(issue.Severity);
+
+                    int daysElapsed = issue.AssignedAt.HasValue
+                        ? (int)(now - issue.AssignedAt.Value).TotalDays : -1;
+                    int remaining   = overdueDays - daysElapsed;
+
+                    <tr id="issue-row-@issue.IssueID">
+                        <td data-label="Issue">
+                            <strong>
+                                <a asp-controller="Issue" asp-action="Details" asp-route-id="@issue.IssueID" style="color: #0f6b5f;">@issue.Title</a>
+                            </strong>
+                            <span>#@issue.IssueID &middot; @issue.EquipmentID</span>
+                        </td>
+                        <td data-label="Section">@(issue.PlantSection != null ? issue.PlantSection.SectionName : "—")</td>
+                        <td data-label="Severity"><span class="@sevCss">@issue.Severity</span></td>
+                        <td data-label="Status">
+                            <span class="@statusCss">@issue.Status</span>
+                            @if (isOverdue)
+                            {
+                                <div class="overdue-flag" aria-label="Overdue">⚠️ Overdue</div>
+                            }
+                        </td>
+                        <td data-label="Reported">@issue.ReportedAt.ToString("dd-MMM-yyyy")</td>
+                        <td data-label="SLA Remaining">
+                            @if (daysElapsed >= 0)
+                            {
+                                if (remaining > 0)
+                                {
+                                    <span style="color: #2e8b57; font-weight: bold;">@remaining day(s) left</span>
+                                }
+                                else
+                                {
+                                    <span style="color: #a23b3b; font-weight: bold;">@(Math.Abs(remaining)) day(s) over</span>
+                                }
+                            }
+                            else
+                            {
+                                <span style="color: #607076;">—</span>
+                            }
+                        </td>
+                        @if (isEngineer)
+                        {
+                            <td class="actions-cell" data-label="Actions">
+                                <a asp-controller="Issue" asp-action="Details" asp-route-id="@issue.IssueID" id="btn-details-@issue.IssueID">Details</a>
+                                @if (canUpdate)
+                                {
+                                    <a href="javascript:void(0)"
+                                       id="btn-update-@issue.IssueID"
+                                       onclick="openUpdateModal(@issue.IssueID, '@Html.Raw(Html.Encode(issue.Title))', '@issue.Status')">Update</a>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@* ── Quick-Update Modal (Engineer-only) ── *@
+@if (isEngineer)
+{
+    <div class="modal-overlay" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+        <div class="modal-box">
+            <p class="modal-title" id="modal-title-text">Update Issue Status</p>
+            <p class="modal-sub"  id="modal-issue-title">—</p>
+
+            <form asp-controller="Dashboard" asp-action="UpdateStatus" method="post" id="update-status-form" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="issueId" id="modal-issue-id" value="" />
+
+                <div class="modal-field">
+                    <label for="modal-new-status">New Status <span style="color: #a23b3b">*</span></label>
+                    <select name="newStatus" id="modal-new-status" required>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                    <span id="status-error" style="color: #a23b3b; font-size: 13px; display: none">Please select a status.</span>
+                </div>
+
+                <div class="modal-field">
+                    <label for="modal-change-note">Change Note / Resolution Summary</label>
+                    <textarea name="changeNote" id="modal-change-note"
+                              rows="3" maxlength="1000"
+                              placeholder="Briefly describe what was done or is being done…"></textarea>
+                    <span id="note-error" style="color: #a23b3b; font-size: 13px; display: none">
+                        A resolution summary is required when marking as Resolved.
+                    </span>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="button-light" id="btn-modal-cancel" style="min-height: 38px;"
+                            onclick="closeUpdateModal()">Cancel</button>
+                    <button type="submit" class="button-primary" id="btn-modal-submit" style="min-height: 38px;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    function openUpdateModal(issueId, title, currentStatus) {
+        document.getElementById('modal-issue-id').value         = issueId;
+        document.getElementById('modal-issue-title').textContent = '#' + issueId + ' — ' + title;
+        var sel = document.getElementById('modal-new-status');
+        sel.value = (currentStatus === 'Assigned') ? 'In Progress' : 'Resolved';
+        clearErrors();
+        document.getElementById('update-modal').classList.add('open');
+        sel.focus();
+    }
+    function closeUpdateModal() {
+        document.getElementById('update-modal').classList.remove('open');
+    }
+    function clearErrors() {
+        document.getElementById('status-error').style.display = 'none';
+        document.getElementById('note-error').style.display   = 'none';
+    }
+    var overlay = document.getElementById('update-modal');
+    if (overlay) {
+        overlay.addEventListener('click', function(e) {
+            if (e.target === this) closeUpdateModal();
+        });
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeUpdateModal();
+    });
+    var form = document.getElementById('update-status-form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            clearErrors();
+            var valid  = true;
+            var status = document.getElementById('modal-new-status').value;
+            var note   = document.getElementById('modal-change-note').value.trim();
+            if (!status) {
+                document.getElementById('status-error').style.display = 'inline';
+                valid = false;
+            }
+            if (status === 'Resolved' && note === '') {
+                document.getElementById('note-error').style.display = 'inline';
+                valid = false;
+            }
+            if (!valid) e.preventDefault();
+        });
+    }
+</script>
+}

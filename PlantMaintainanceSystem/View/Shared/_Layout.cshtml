@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - PITS IFFCO Paradeep</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" asp-controller="Issue" asp-action="Index">
+            <span class="brand-mark">IFFCO</span>
+            <span class="brand-text">Plant Issue Tracking System</span>
+        </a>
+        <nav class="nav-actions">
+            @if (User.Identity.IsAuthenticated)
+            {
+                <a asp-controller="Issue" asp-action="Index">Issues</a>
+                @if (User.IsInRole(RoleNames.Reporter) || User.IsInRole(RoleNames.Admin))
+                {
+                    <a asp-controller="Issue" asp-action="Create">Log Issue</a>
+                }
+                @if (User.IsInRole(RoleNames.Engineer) || User.IsInRole(RoleNames.Assignee))
+                {
+                    <a asp-controller="Dashboard" asp-action="Index">My Dashboard</a>
+                }
+                <span class="user-chip">@User.Identity.Name</span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
+                    @Html.AntiForgeryToken()
+                    <button type="submit">Logout</button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login">Login</a>
+            }
+        </nav>
+    </header>
+
+    <main class="page-shell">
+        @if (TempData["Message"] != null)
+        {
+            <div class="notice">@TempData["Message"]</div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <span>IFFCO Paradeep</span>
+        <span>Internal maintenance audit system</span>
+    </footer>
+    <script src="~/js/site.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
